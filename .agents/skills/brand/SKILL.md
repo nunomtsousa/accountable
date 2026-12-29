@@ -1,3 +1,8 @@
+---
+name: brand
+description: Brand guidelines for this product: fonts, colors, surfaces, things to avoid, and tone of voice. Use for any UI work, including pages, components, styling, charts, and copy.
+---
+
 # Brand
 
 ## Fonts
