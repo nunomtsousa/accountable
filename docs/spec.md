@@ -1,6 +1,6 @@
 # Accountable MVP: requirements and design
 
-Status: reviewed. Concerns 1 to 5 were accepted as written. Sources: `docs/intent.md` (what and why), `docs/TECH_STACK.md` (the stack) and the `brand` skill (look and tone). Where this spec adds something the intent doesn't say, it is listed under Concerns.
+Status: reviewed. Concerns 1 to 5 were accepted as written. The dashboard and pipeline design was chosen (see Design decision). Sources: `docs/intent.md` (what and why), `docs/TECH_STACK.md` (the stack) and the `brand` skill (look and tone). Where this spec adds something the intent doesn't say, it is listed under Concerns.
 
 ## Concerns
 
@@ -24,13 +24,22 @@ Read these first. Items 1 to 5 were raised for a decision and accepted as writte
 8. **One line of raw SQL.** SQLite ignores foreign keys unless `PRAGMA foreign_keys=ON` runs on each connection. That is one statement in a SQLAlchemy connect hook, the documented way to do it, and it lets the database enforce the delete rules instead of duplicating them in code. Everything else is SQLAlchemy Core expressions. A test proves the rules are enforced.
 9. **No database migrations in the MVP.** Tables are created when the database is new. Once real data is in it, the first schema change will need Alembic (or a hand-written step) so it isn't lost. Do this before the first change after the MVP, not now.
 10. **The stack needs additions the tech stack file doesn't name.** Tailwind CSS 4 and Radix UI primitives for styling and accessible dialogs, TanStack Query, React Router, React Hook Form with Zod, Recharts, TanStack Table, `@hello-pangea/dnd`, Testing Library, and `concurrently` for the dev command. All are mainstream. The drag, chart and table libraries were checked for React 19 support; confirm the rest at install. Section 3.6 lists them.
-11. **Six columns don't fit a laptop with a full sidebar.** The sidebar collapses to an icon rail below 1600 px wide, and columns have a 208 px minimum. At 1440 px wide all six columns fit; on narrower windows the board scrolls sideways, and dragging auto-scrolls.
+11. **Six columns don't fit a laptop with a full sidebar.** The sidebar collapses to an icon rail below 1600 px wide. The open columns have a 208 px minimum and Won and Lost 176 px, so the board needs 1,264 px. That fits at 1600 px with the full sidebar and at 1440 px with the icon rail. Narrower than that, the board scrolls sideways, and dragging auto-scrolls. (Corrected: the earlier note said 1440 px with the full sidebar, which is too narrow.)
 12. **Won and Lost columns will keep growing.** The MVP has no archive. Each column scrolls on its own, so the board stays usable, and the limit is noted for a later version.
 13. **Deal values are whole dollars.** No cents. Expected revenue is summed before rounding, so totals stay right.
 14. **How I read three vague points in the intent.** (a) A stage-change entry is an ordinary note-type activity flagged `source = stage_change`, so it can be edited and deleted like any other. (b) "Mark done from the activity itself" means a Done checkbox in the activity's edit dialog. (c) Logging an activity from a deal links it to the deal only, not to its main contact, so deleting that contact later doesn't delete the deal's history. It still shows in the contact's timeline through the deal.
 15. **Two words overlap.** A contact's *status* (lead, qualified, customer) and a deal's *stage* (New, Qualified, …) both have "Qualified". Labels always say "Status" or "Stage", and the two use different chip styles.
 
 ---
+
+## Design decision
+
+Chosen in the mockup review. The reference is `docs/mockups/mockup-d-combined.html`. Mockups A, B and C stay in the same folder for comparison.
+
+- **Dashboard** uses mockup A's layout: white navigation panel, revenue and deals charts side by side, funnel and follow-ups side by side, recent activity in two columns. It takes mockup C's hero: one Midnight panel with the open pipeline, expected revenue, revenue won and deals won, and a stage bar. The hero is the only Midnight panel in the app. It is a panel, not dark mode.
+- **Pipeline** is mockup C in full.
+- **Funnel** adds a win rate (won deals as a share of all closed deals), taken from mockup B.
+- **Late cards** are tinted Raspberry. Their secondary text is `#44606B`, because the brand's muted ink `#4F6B76` measures 4.49:1 on that tint, just under 4.5:1.
 
 ## 1. Scope
 
@@ -59,13 +68,14 @@ Words used below: an **open** deal is in New, Qualified, Proposal or Negotiation
 | ID | Requirement |
 |---|---|
 | D-1 | A range control offers 3, 6 or 12 months, starting at 6. The choice is remembered. It sets the month span for the won figures and charts (the current month plus the months before it). |
-| D-2 | Four headline figures: open pipeline value (with the number of open deals), expected revenue of the open pipeline, revenue won in the range, and deals won in the range. |
+| D-2 | A hero panel with four figures: the open pipeline value (with the number of open deals and how many are late), its expected revenue, the revenue won in the range, and the deals won in the range. |
 | D-3 | A line chart of revenue won by month and a bar chart of deals won by month. Months with nothing won show zero. |
-| D-4 | A sales funnel of value that reached each stage: New, Qualified, Proposal, Negotiation, Won. It counts every deal ever created, not only the range. It shows each step's value, deal count and share of the step before, and the total value of lost deals as a note. |
+| D-4 | A sales funnel of value that reached each stage: New, Qualified, Proposal, Negotiation, Won. It counts every deal ever created, not only the range. It shows each step's value, deal count and share of the step before, the total value of lost deals as a note, and a win rate (won deals as a share of all closed deals). |
 | D-5 | A follow-ups panel lists every follow-up not yet done, grouped as Overdue, Today and Upcoming, soonest first. Each can be marked done from here. |
 | D-6 | A recent activity panel lists the 10 latest activities (including stage changes), newest first. |
 | D-7 | All figures come from the stored data and change as soon as a deal moves, a deal is won, or a follow-up is added or marked done. |
 | D-8 | At least a line chart, a bar chart and a visual of the pipeline appear, and the screen is the most polished one in the app. |
+| D-9 | The hero's stage bar splits the open pipeline into New, Qualified, Proposal and Negotiation, in the four stage colours. Each stage's value and deal count sit below its name. It is the pipeline visual the dashboard needs. |
 
 ### 2.3 Organizations
 
@@ -102,13 +112,15 @@ Words used below: an **open** deal is in New, Qualified, Proposal or Negotiation
 
 | ID | Requirement |
 |---|---|
-| P-1 | One column per stage, all six, in order. Each column header shows the stage name, the number of deals, their total value and their expected revenue. |
-| P-2 | A summary above the board shows the total value and expected revenue of open deals only. |
+| P-1 | One column per stage, all six, in order. Each column header shows the stage name, the number of deals, their total value and their expected revenue. Each open column also shows a bar of its share of the open pipeline value. |
+| P-2 | Headline figures beside the page title show the total value and expected revenue of open deals, the number of open deals, and how many are late. |
 | P-3 | Dragging a card to another column changes the deal's stage, as in rule R-3. Dragging within a column changes its place. A card can be dropped between any two cards, and it stays there after a refresh and a restart. |
 | P-4 | The column and board figures update the instant a card is dropped, before the server replies. If the save fails, the card returns and a message explains. |
 | P-5 | Each column has an Add deal button. The dialog opens with that column's stage chosen. The new card appears at the top of the column. |
-| P-6 | A card shows the deal name, organization, main contact, value, probability and close date, and the late badge when it applies. Clicking the name opens the deal's page. |
+| P-6 | A card shows its value, the deal name, organization and main contact, a bar showing its probability with the probability and close date beneath, and a late line when it applies. Clicking the name opens the deal's page. |
 | P-7 | Cards can be moved with the keyboard (the drag library's lift, arrow and drop keys), and the move is announced to screen readers. |
+| P-8 | The board fits the window. Each column scrolls on its own, so the header figures and column titles stay in place. Won and Lost are narrower than the open columns. |
+| P-9 | While a card is dragged over a column, a dashed slot shows where it will land. |
 
 ### 2.7 Activities and follow-ups
 
@@ -203,7 +215,7 @@ JSON under `/api`. Partial updates use PATCH. Bad input returns 422 with FastAPI
 | `GET/POST /api/deals`, `GET/PATCH/DELETE /api/deals/{id}`, `/impact`, `/timeline` | Same pattern. Each deal carries its organization and main contact (id and name), `is_late`, `days_late`. Impact: activities deleted. |
 | `POST /api/deals/{id}/move` | Body `{stage, index}`. Applies R-3 and R-11 in one transaction and returns every deal whose stage or position changed. |
 | `POST /api/activities`, `PATCH/DELETE /api/activities/{id}` | Create, update (including follow-up done) and delete. Each carries its contact and deal as id and name, and the follow-up state. |
-| `GET /api/dashboard?months=3\|6\|12` | `kpis`, `monthly` (month, deals won, revenue won), `funnel` (stage, value, deal count) plus `lost`, `follow_ups`, `recent_activity`. Computed with SQL aggregates. |
+| `GET /api/dashboard?months=3\|6\|12` | `kpis` (open value and count, late count, expected revenue, revenue won and deals won in the range), `open_by_stage` (value and count for each open stage), `monthly` (month, deals won, revenue won), `funnel` (stage, value, deal count, share, and the win rate) plus `lost`, `follow_ups`, `recent_activity`. Computed with SQL aggregates. |
 
 Test-only: `POST /api/test/reset` restores the sample data. It exists only when `ACCOUNTABLE_ENV=test`.
 
@@ -223,7 +235,7 @@ Test-only: `POST /api/test/reset` restores the sample data. It exists only when 
 
 **Data flow.** Each list is one query, and tables search and sort in the browser (the data is a few hundred rows at most). After any save or delete, every query except `meta` is refreshed, which is simple and always correct at this size. The pipeline works from the cached deals list. On drop it updates that cache first, then calls `move`, then replaces the cache with the reply, and rolls back with a message on failure. Column and board totals are computed from the cache, so they change instantly.
 
-**Shared pieces.** `DataTable` (search, sort, empty and no-results states), `RecordDialog` (form shell), `ConfirmDelete`, `EntityPicker` (searchable organization, contact and deal selects with a None choice), `Money`, `StageChip`, `StatusChip`, `LateBadge`, `Timeline` and `ActivityForm`, `StatTile`, `ChartPanel`, `PageHeader`.
+**Shared pieces.** `DataTable` (search, sort, empty and no-results states), `RecordDialog` (form shell), `ConfirmDelete`, `EntityPicker` (searchable organization, contact and deal selects with a None choice), `Money`, `StageChip`, `StatusChip`, `LateBadge`, `Timeline` and `ActivityForm`, `StageHero` (the dashboard hero: headline figures and stage bar), `ChartPanel`, `PageHeader`, `ShareBar`, `ProbabilityBar` and `DropSlot`.
 
 ### 3.7 Visual design
 
@@ -242,7 +254,8 @@ Brand guidelines come first, and the `frontend-design` skill only fills gaps. Th
 | Information | Cerulean `#118AB2` | chart marks and dots. Solid fill with white text uses `#0B6E8F` (5.8:1). Focus ring `#0B6E8F`. |
 | Alert | Raspberry `#EF476F` | late, overdue, errors. Solid fill with white text uses `#C41F4A` (5.8:1). |
 | Text shades for light backgrounds | green `#046C55`, marigold `#7A5000`, coral `#A23E1B`, cerulean `#0B6E8F`, raspberry `#B81D45` | each at least 5.3:1 on white and on the page |
-| Sea Mist `#CDD8DB` | only on Midnight areas | the brand's ink on dark; unused in light mode except inside dark tooltips |
+| Sea Mist `#CDD8DB` | text on the Midnight hero and on tooltips | the brand's ink on dark |
+| Late card tint `#FCDDE5` | the whole card, with secondary text in `#44606B` | `#4F6B76` gives 4.49:1 on this tint, so the darker shade is used (5.3:1) |
 
 **Stage and status colours.** Dot or fill, then chip text and chip background.
 
@@ -263,36 +276,37 @@ Contact status chips are rectangular-cornered tags, not pills, to keep them apar
 
 **Controls.** Primary button: Sea Green, Midnight text, 600 weight, 40 px high. Secondary: light blue-grey fill, Midnight text. Delete confirmation button: Raspberry `#C41F4A` with white text. Row actions are icon buttons that are always visible (pencil, bin) with tooltips and names. Inputs have a light fill, a hairline border and a 2 px focus ring. Date fields are Chrome's own. The value field shows `$` and `USD` around the number.
 
-**Shell.** Left navigation in a white rounded panel (240 px; 72 px icon rail below 1600 px wide, with a toggle). Icons: layout dashboard, building, users, handshake, kanban. Active item: Sea Green fill. Wordmark "Accountable" with a small Sea Green square mark, and the tagline "Customers, deals and follow-ups in one place." in Instrument Serif.
+**Shell.** Left navigation in a white rounded panel (232 px; 72 px icon rail below 1600 px wide, with a toggle). Icons: layout dashboard, building, users, handshake, kanban. Active item: Sea Green fill. Wordmark "Accountable" with a small Sea Green square mark, and the tagline "Customers, deals and follow-ups in one place." in Instrument Serif.
 
 ```
-+----------------+  Dashboard                          [3 months][6 months][12 months]
-| Accountable    |
-| Customers,     |  +---------+ +---------+ +---------+ +---------+
-| deals and      |  | Open    | | Expected| | Revenue | | Deals   |  headline figures,
-| follow-ups in  |  | pipeline| | revenue | | won     | | won     |  36 px mono; the first
-| one place.     |  | $.. USD | | $.. USD | | $.. USD | |   12    |  tile has a 4-colour
-|                |  | [=====] | |         | |         | |         |  stage bar
-| > Dashboard    |  +---------+ +---------+ +---------+ +---------+
-|   Organizations|  +--------------------------+ +-------------------+
-|   Contacts     |  | Revenue won (line)       | | Deals won (bars)  |
-|   Deals        |  +--------------------------+ +-------------------+
-|   Pipeline     |  +-------------------+ +------------------------+
-|                |  | Sales funnel      | | Follow-ups             |
-|                |  | five tapered      | | Overdue / Today /      |
-|                |  | bands             | | Upcoming               |
-|                |  +-------------------+ +------------------------+
-|                |  +-------------------------------------------+
-|                |  | Recent activity                           |
-+----------------+  +-------------------------------------------+
++--------------+  Dashboard                             [3 mo] [6 mo] [12 mo]
+| Accountable  |  +------------------------------------------------------------+
+| tagline      |  | Open pipeline        Expected    Revenue won    Deals won  |
+|              |  | $724,500 USD         $354,750    $438,500       8          |
+| > Dashboard  |  | 15 open, 3 late                                            |
+|   Orgs       |  | [=========== stage bar =================================]  |
+|   Contacts   |  | New $67,000   Qualified $168,000   Proposal ...  Negot ... |
+|   Deals      |  +------------------------------------------------------------+
+|   Pipeline   |  +----------------------------+ +-----------------------------+
+|              |  | Revenue won (line)         | | Deals won (bars)            |
+|              |  +----------------------------+ +-----------------------------+
+|              |  +----------------------------+ +-----------------------------+
+|              |  | Sales funnel, win rate     | | Follow-ups by status        |
+|              |  +----------------------------+ +-----------------------------+
+|              |  +------------------------------------------------------------+
+|              |  | Recent activity, two columns                               |
++--------------+  +------------------------------------------------------------+
 ```
 
-**Dashboard details.**
-- Charts are 280 px tall inside panels. Horizontal grid lines only, in a pale blue-grey. Axis text is 12 px, numbers in mono. The line chart uses Sea Green, 3 px, with round markers, the latest month emphasised, and a tooltip (Midnight panel, Sea Mist text) such as "Jul 2026: $45,000 USD, 2 deals". The bar chart uses Marigold with rounded tops and the count printed above each bar. Chart subtitles name the currency ("Revenue won each month, in USD").
-- The funnel is a centred stack of five tapered bands in stage colours (Won in Midnight). Stage name and deal count sit on the left, value on the right, and the share of the previous step between bands.
-- Follow-ups: a round "Mark done" button per row, the description on one line, the linked contact and deal beneath, and the date with its state ("3 days overdue" in Raspberry text with a clock icon). The Overdue heading carries the count.
-- Recent activity: type icon, who and what ("Call with Maria Santos"), a snippet and a relative time. Stage-change entries use an arrow icon.
-- The panel in each chart carries a visually hidden text summary of its figures.
+**Hero.** One Midnight panel. The open pipeline is the largest figure, with its open deal count and late count beneath it. Expected revenue, revenue won and deals won sit to its right, and the labels name the range. Beneath, a stage bar splits the open pipeline into the four open stages in their colours, with each stage's value and deal count below its name.
+
+**Charts.** Two white panels. Charts are 300 px tall with horizontal grid lines only, and axis text is 12 px in mono for numbers. The revenue line is Sea Green, 3 px, with round markers, the latest month emphasised, and a Midnight tooltip in Sea Mist text. Deals won are Marigold bars with rounded tops and the count above each. Chart subtitles name the currency, and each chart has a text summary for screen readers.
+
+**Funnel.** A centred stack of five tapered bands in the stage colours (Won in Midnight). Stage name and deal count sit on the left, value on the right, with the share of the previous step beneath. A line below notes lost deals and the win rate: won as a share of all closed deals.
+
+**Follow-ups.** Grouped as Overdue (Raspberry), Today and Upcoming, soonest first. Each row has a round Mark done button, the follow-up text, its deal and contact, and its due date. Overdue rows show the days in Raspberry with a clock. Marking one done removes it with a short fade.
+
+**Recent activity.** The latest ten, in two columns. Each entry has a type icon, a title, a snippet, its deal link and a relative time. Stage changes use the arrow icon.
 
 **Tables.**
 
@@ -308,25 +322,27 @@ Contact status chips are rectangular-cornered tags, not pills, to keep them apar
 
 Row height 52 px. Numbers are right-aligned in mono. A missing organization reads "No organization" and a missing main contact "No main contact", both in muted ink. A late close date turns Raspberry text with a clock icon and the word "Late". Contacts have the status filter buttons above the table.
 
-**Pipeline.**
+**Pipeline.** Mockup C in full. The headline figures (open pipeline, expected revenue, open deals and late deals) sit beside the page title, in JetBrains Mono. Six columns, with Won and Lost narrower than the open ones.
+
+Each column head shows the stage dot and name, the deal count, the total value in USD and the expected revenue. Each open column also has a thin bar showing its share of the open pipeline value. A full-width Add deal button sits below the head.
+
+Cards are white with 14 px radius. Each shows its value first, then the name (two lines at most), the organization and the main contact (or "No organization" and "No main contact" in italic). A bar shows the probability in the stage colour, with the probability and close date beneath. A late card is tinted Raspberry, with secondary text in `#44606B` and a "Late by 11 days" line with a clock. A won card shows a check beside its name. A lost card's text is muted. A card being dragged shows as a dashed Sea Green slot where it will land.
+
+The board fits the window. Each column scrolls on its own, so the headline figures and column titles stay in place.
 
 ```
-Open pipeline $1,240,000 USD    Expected revenue $512,000 USD
+Pipeline                 Open pipeline $724,500 USD  Expected $354,750 USD  Open 15  Late 3
 
-+- o New  5 ----+ +- o Qualified  5 -+  ...  +- o Won  7 ----+ +- o Lost  4 ---+
-| $190,000 USD   | | $240,000 USD     |       | $410,000 USD  | | $120,000 USD  |
-| exp $19,000    | | exp $60,000      |       | exp $410,000  | | exp $0        |
-| [+ Add deal]   | | [+ Add deal]     |       |               | |               |
-| +------------+ | | +--------------+ |       | +-----------+ | | +-----------+ |
-| | Fleet refit| | | | Annual plan  | |       | | Rollout   | | | | Pilot     | |
-| | Larkspur   | | | | Harbor & Pine| |       | | Check     | | | | (muted)   | |
-| | $48,000 USD| | | | $52,000 USD  | |       | | $45,000   | | | |           | |
-| | 10% Jan 12 | | | | 25% Jan 30   | |       | | 100% Dec 3| | | |           | |
-| +------------+ | | +--------------+ |       | +-----------+ | | +-----------+ |
-+----------------+ +------------------+       +---------------+ +---------------+
+New 4          Qualified 4     Proposal 4     Negotiation 3    Won 11         Lost 4
+$67,000 USD    $168,000 USD    $263,500 USD   $226,000 USD     $562,000 USD   $173,000 USD
+[bar 9%]       [bar 23%]       [bar 36%]      [bar 31%]        (no bar)       (no bar)
+[+ Add deal]   [+ Add deal]    [+ Add deal]   [+ Add deal]     [+ Add deal]   [+ Add deal]
++------------+ +------------+  +------------+ +------------+   +--------+     +--------+
+| $12,000    | | $29,000    |  | $72,500    | | $52,000    |   | $38,000|     | $46,000|
+| name       | | name       |  | name       | | name       |   | name   |     | name   |
+| bar 10%    | | bar 25%    |  | bar 50%    | | bar 75%    |   | bar 100%|    | bar 0% |
++------------+ +------------+  +------------+ +------------+   +--------+     +--------+
 ```
-
-Columns are tinted rounded panels with a stage dot in the header. Cards are white, 12 px radius. While dragging, the lifted card has a Midnight-tinted shadow and a slight tilt, and the target column tints Sea Green. Late cards get a Raspberry-tint badge reading "Late · 9 days". Won cards show a check, Lost cards are muted. Columns scroll on their own so a long Won column doesn't push the others.
 
 **Detail pages.** A header panel with the name, a short line of facts, and Edit and Delete. Below, two columns: on the left the timeline (or, for an organization, its contacts and deals tables); on the right the details and linked records.
 
@@ -398,7 +414,7 @@ A database is "new" when the file or its tables don't exist. An existing databas
 3. **App shell and design system.** Fonts, tokens, navigation, buttons, inputs, chips, dialogs, `DataTable`, `Money`, empty and error states.
 4. **Tables and pages.** Organizations, Contacts and Deals tables with add, edit and delete, then the three detail pages with activities, timelines and follow-ups.
 5. **Pipeline.** Board, drag, keyboard, add into a column, totals, late styling.
-6. **Dashboard.** Figures, charts, funnel, follow-ups, recent activity, range control. This is last because it reads everything else.
+6. **Dashboard.** Hero and stage bar, charts, funnel, follow-ups, recent activity, range control. This is last because it reads everything else.
 7. **Polish and proof.** Empty and error states, accessibility pass, end-to-end suite, the manual pass, and an update to `docs/STATUS.md` (how to run, what's done).
 
 ## 4. How the success criteria are met
@@ -411,6 +427,6 @@ A database is "new" when the file or its tables don't exist. An existing databas
 | 4. Drag changes stage and probability, order persists, totals live, add into a column, late stands out | P-1 to P-7, R-3, R-5, R-11, DL-4 | pytest move; Vitest totals; e2e keyboard and mouse |
 | 5. Timelines, stage-change entries, main contact sees deal activity, follow-ups on the dashboard | A-1 to A-5, C-5, DL-5, D-5, D-6, R-3, R-6 | pytest timeline; e2e |
 | 6. Dashboard matches the data, reacts, ranges work | D-1 to D-7, R-7 to R-9 | pytest aggregates; e2e before and after a change |
-| 7. Sharp, modern, on brand, visually stunning dashboard | D-8, 3.7, N-4 | manual pass; screenshots |
+| 7. Sharp, modern, on brand, visually stunning dashboard | D-8, D-9, 3.7, N-4 | manual pass; screenshots |
 | 8. Used end to end in a real browser, clean console | G-9, 3.10 | manual pass; console and network checks in every e2e spec |
 | 9. Demoable without apologizing | all of the above | the manual pass is the gate |
