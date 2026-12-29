@@ -1,6 +1,6 @@
 # Accountable MVP: requirements and design
 
-Status: reviewed. Concerns 1 to 5 were accepted as written. The dashboard and pipeline design was chosen (see Design decision). Sources: `docs/intent.md` (what and why), `docs/TECH_STACK.md` (the stack) and the `brand` skill (look and tone). Where this spec adds something the intent doesn't say, it is listed under Concerns.
+Status: reviewed. Concerns 1 to 5 were accepted as written. The dashboard and pipeline design was chosen (see Design decision). The sample-data counts, the close-date fill and two extra libraries were settled while planning (`docs/plan.md`, phase 0). Sources: `docs/intent.md` (what and why), `docs/TECH_STACK.md` (the stack) and the `brand` skill (look and tone). Where this spec adds something the intent doesn't say, it is listed under Concerns.
 
 ## Concerns
 
@@ -23,7 +23,7 @@ Read these first. Items 1 to 5 were raised for a decision and accepted as writte
 7. **Fonts must work offline.** The brand names Google Fonts, but the constraints say no internet connection is needed to use the app. Fonts are installed from npm (Fontsource) and served locally. An end-to-end test fails if the app asks for any non-local address.
 8. **One line of raw SQL.** SQLite ignores foreign keys unless `PRAGMA foreign_keys=ON` runs on each connection. That is one statement in a SQLAlchemy connect hook, the documented way to do it, and it lets the database enforce the delete rules instead of duplicating them in code. Everything else is SQLAlchemy Core expressions. A test proves the rules are enforced.
 9. **No database migrations in the MVP.** Tables are created when the database is new. Once real data is in it, the first schema change will need Alembic (or a hand-written step) so it isn't lost. Do this before the first change after the MVP, not now.
-10. **The stack needs additions the tech stack file doesn't name.** Tailwind CSS 4 and Radix UI primitives for styling and accessible dialogs, TanStack Query, React Router, React Hook Form with Zod, Recharts, TanStack Table, `@hello-pangea/dnd`, Testing Library, and `concurrently` for the dev command. All are mainstream. The drag, chart and table libraries were checked for React 19 support; confirm the rest at install. Section 3.6 lists them.
+10. **The stack needs additions the tech stack file doesn't name.** Tailwind CSS 4 and Radix UI primitives for styling and accessible dialogs, TanStack Query, React Router, React Hook Form with Zod, Recharts, TanStack Table, `@hello-pangea/dnd`, Testing Library, `concurrently` for the dev command, `openapi-typescript` (the frontend's API types are generated from FastAPI's OpenAPI document, so the two sides can't drift) and `@axe-core/playwright` (an automated accessibility scan in the end-to-end tests). All are mainstream. The drag, chart and table libraries were checked for React 19 support; confirm the rest at install. Section 3.6 lists them.
 11. **Six columns don't fit a laptop with a full sidebar.** The sidebar collapses to an icon rail below 1600 px wide. The open columns have a 208 px minimum and Won and Lost 176 px, so the board needs 1,264 px. That fits at 1600 px with the full sidebar and at 1440 px with the icon rail. Narrower than that, the board scrolls sideways, and dragging auto-scrolls. (Corrected: the earlier note said 1440 px with the full sidebar, which is too narrow.)
 12. **Won and Lost columns will keep growing.** The MVP has no archive. Each column scrolls on its own, so the board stays usable, and the limit is noted for a later version.
 13. **Deal values are whole dollars.** No cents. Expected revenue is summed before rounding, so totals stay right.
@@ -176,21 +176,34 @@ React 19      (serves the app)                        (rules, JSON)        data/
 ### 3.2 Repository layout
 
 ```
-package.json            npm scripts; frontend is a workspace
-pyproject.toml, uv.lock Python project (at the root)
-backend/app/            main.py, config.py, clock.py, db.py (tables), schemas.py,
-                        rules.py (stages, probabilities), routers/, services/, seed/
-backend/tests/          pytest
-frontend/src/           app/ (router, providers, shell), api/, components/ui/,
-                        features/{dashboard,organizations,contacts,deals,pipeline,activities}/,
-                        styles/ (tokens.css, fonts)
-e2e/                    Playwright Test, config and specs
-data/                   accountable.db (created at first start, already ignored by git)
+package.json              npm scripts; frontend is a workspace
+pyproject.toml, uv.lock,  Python 3.15 project at the root. It installs backend/accountable
+.python-version           as the `accountable` package (uv build backend, module-root = backend)
+backend/accountable/      shared: main.py (app factory), config.py, clock.py, db.py (engine,
+                          metadata, foreign-key hook, create-if-new), seed.py (the seed command),
+                          openapi.py, testing.py (test-only reset)
+backend/accountable/crm/  the CRM: tables.py, rules.py, schemas.py, sample_data.py,
+                          routers/, services/ (organizations, contacts, deals, activities, dashboard)
+backend/tests/            pytest
+frontend/src/             app/ (router, providers, shell), api/ (fetch client, generated types),
+                          components/ui/ (brand primitives), components/ (shared pieces),
+                          lib/ (helpers), styles/ (tokens.css, fonts),
+                          features/{dashboard,organizations,contacts,deals,pipeline,activities}/
+e2e/                      Playwright Test, config and specs
+fixtures/                 move-cases.json: worked examples read by both the backend and frontend tests
+scripts/                  check-requirements.mjs
+data/                     accountable.db (created at first start, already ignored by git)
 ```
+
+How the code is divided, so the CRM can grow into the Business OS without a reshuffle:
+
+- **Backend.** Shared infrastructure sits at the top of `accountable`, and everything about customers and sales sits in `accountable/crm/`. A later module (invoicing, for example) becomes a sibling of `crm/`, with its own tables on the same metadata and its routers mounted in `main.py`. Routers are thin: they validate, call a service and return. Services hold the rules and take a database connection as an argument, so the seed and the tests use them without HTTP. When sign-in arrives, the current user reaches services the same way, through a FastAPI dependency.
+- **Frontend.** Each feature owns its pages, forms, query hooks and the logic only it needs. The feature that owns a concept also owns the pieces other features reuse for it: `features/deals` has the stage order and colours and `StageChip`, `features/contacts` has `StatusChip`, and `features/activities` has `Timeline`. `components/ui/`, `components/` and `lib/` know nothing about deals or contacts. Imports use the `@/` alias for `src/`. The fetch client in `api/` is the one place a sign-in token will be added.
+- **Left out on purpose.** Repository or unit-of-work classes, a dependency-injection container, a module registry, a package shared by the frontend and backend, and a monorepo tool. Alembic arrives with the first schema change after the MVP (concern 9), in `backend/migrations/`.
 
 ### 3.3 Data model
 
-SQLAlchemy Core `Table` objects in `db.py`. Integer primary keys. Every table has `created_at` and `updated_at` (UTC). Text columns for stage, status and type are limited by CHECK constraints. Apart from the foreign-key hook, nothing here is SQLite-specific, which keeps the later move to Postgres small.
+SQLAlchemy Core `Table` objects in `crm/tables.py`, on the shared metadata in `db.py`. Integer primary keys. Every table has `created_at` and `updated_at` (UTC). Text columns for stage, status and type are limited by CHECK constraints. Apart from the foreign-key hook, nothing here is SQLite-specific, which keeps the later move to Postgres small.
 
 | Table | Columns | Constraints |
 |---|---|---|
@@ -222,20 +235,20 @@ Test-only: `POST /api/test/reset` restores the sample data. It exists only when 
 ### 3.5 How the key behaviours work
 
 - **Move a card.** Inside one transaction: load the target column without the card, insert the card at the clamped index, renumber positions in the target (and the source when different), and, if the stage changed, run the stage-change rule R-3. Return the affected deals.
-- **Edit a deal's stage in the dialog.** The form fills in the new stage's probability as soon as the stage is picked (and the person may change it). The API treats a missing probability on a stage change as "use the default", so a call without the field still behaves.
+- **Edit a deal's stage in the dialog.** As soon as the stage is picked, the form fills in the new stage's probability and, for Won or Lost, today as the close date, and the person may change either. It sends only the fields that changed, so an untouched probability or date is never mistaken for one the person chose. The API treats a missing probability or close date on a stage change as "use the default", so a call without them still behaves.
 - **Funnel.** For each deal, take its furthest open stage from `deal_stage_events` (Won counts as the last step; Lost is ignored, so a lost deal counts for what it reached before). A deal's value is added to every step up to that stage. Step share is the step's value over the previous step's value.
 - **Monthly won.** Group Won deals by the year and month of `close_date`, fill in empty months, and return them oldest first.
 - **Seed.** Dates are generated from today, with a fixed random seed, so the same day gives the same data and the late and overdue items always exist. The seed command drops and recreates the tables through SQLAlchemy, so it works while the file is open.
 
 ### 3.6 Frontend
 
-**Libraries.** React 19 and TypeScript on Vite. Tailwind CSS 4 with the brand tokens in `tokens.css`. Radix UI primitives (dialog, popover, dropdown menu, tooltip, radio group) with cmdk for searchable pickers. TanStack Query for server data, TanStack Table for sorting and filtering, React Router, React Hook Form with Zod, Recharts for the line, bar and funnel charts, `@hello-pangea/dnd` for the board (keyboard and screen-reader support built in), `lucide-react` icons, `date-fns`, `sonner` toasts, Fontsource for the three fonts. Tests: Vitest, Testing Library, Playwright Test.
+**Libraries.** React 19 and TypeScript on Vite. Tailwind CSS 4 with the brand tokens in `tokens.css`. Radix UI primitives (dialog, popover, dropdown menu, tooltip, radio group) with cmdk for searchable pickers. TanStack Query for server data, TanStack Table for sorting and filtering, React Router, React Hook Form with Zod, Recharts for the line, bar and funnel charts, `@hello-pangea/dnd` for the board (keyboard and screen-reader support built in), `lucide-react` icons, `date-fns`, `sonner` toasts, Fontsource for the three fonts. API types come from FastAPI's OpenAPI document through `openapi-typescript`; the generated file is checked in and rebuilt by an npm script, and a backend test fails if it is out of date. Tests: Vitest, Testing Library, Playwright Test with `@axe-core/playwright`.
 
 **Routes.** `/` dashboard, `/organizations`, `/organizations/:id`, `/contacts`, `/contacts/:id`, `/deals`, `/deals/:id`, `/pipeline`.
 
 **Data flow.** Each list is one query, and tables search and sort in the browser (the data is a few hundred rows at most). After any save or delete, every query except `meta` is refreshed, which is simple and always correct at this size. The pipeline works from the cached deals list. On drop it updates that cache first, then calls `move`, then replaces the cache with the reply, and rolls back with a message on failure. Column and board totals are computed from the cache, so they change instantly.
 
-**Shared pieces.** `DataTable` (search, sort, empty and no-results states), `RecordDialog` (form shell), `ConfirmDelete`, `EntityPicker` (searchable organization, contact and deal selects with a None choice), `Money`, `StageChip`, `StatusChip`, `LateBadge`, `Timeline` and `ActivityForm`, `StageHero` (the dashboard hero: headline figures and stage bar), `ChartPanel`, `PageHeader`, `ShareBar`, `ProbabilityBar` and `DropSlot`.
+**Shared pieces.** In `components/`, with no knowledge of the domain: `DataTable` (search, sort, empty and no-results states), `RecordDialog` (form shell), `ConfirmDelete`, `EntityPicker` (a searchable select with a None choice, used for organizations, contacts and deals), `Money`, `PageHeader`, `EmptyState` and `ErrorState`. Owned by a feature and imported from it: the stage order and colours, `StageChip` and `LateBadge` (deals); `StatusChip` (contacts); `Timeline` and `ActivityForm` (activities); `StageHero` (the dashboard hero: headline figures and stage bar) and `ChartPanel` (dashboard); `DealCard`, `ShareBar`, `ProbabilityBar` and `DropSlot` (pipeline).
 
 ### 3.7 Visual design
 
@@ -385,7 +398,7 @@ Fictional, realistic, and generated from today with a fixed seed.
 
 - **10 organizations** across different industries (software, logistics, healthcare, construction, food and drink, education, manufacturing, professional services, retail, energy), all with websites and a few with notes.
 - **25 contacts:** 9 leads, 8 qualified, 8 customers. Three have no organization.
-- **30 deals:** 5 New, 5 Qualified, 5 Proposal, 4 Negotiation, 7 Won and 4 Lost. Values mostly $10,000 to $100,000 with a couple outside that. At least one deal won in each of the last 6 months and two or three won 7 to 11 months ago, so every range has data. Open deals close over the next four months, and 3 are late. Two have no organization and three have no main contact. Lost deals reached different stages first. Stage events and stage-change timeline entries exist for the deals that moved.
+- **30 deals:** 4 New, 4 Qualified, 4 Proposal, 3 Negotiation, 11 Won and 4 Lost. Values mostly $10,000 to $100,000 with a couple outside that. 8 deals won in the last 6 months, at least one in each, and 3 won 7 to 11 months ago, so every range has data. Open deals close over the next four months, and 3 are late. Two have no organization and three have no main contact. Lost deals reached different stages first. Stage events and stage-change timeline entries exist for the deals that moved.
 - **About 60 activities** of all three types, spread over the past three months. 12 carry a follow-up: 4 overdue, 2 due today, 4 upcoming, 2 done.
 
 ### 3.9 Commands and settings
@@ -396,15 +409,17 @@ Fictional, realistic, and generated from today with a fixed seed.
 | `npm test` | `vitest`, then `pytest`, then Playwright, stopping with an error if one fails. |
 | `npm run seed` | Resets to the sample data. `npm run seed -- --empty` resets to an empty database (see concern 1). It works while the app is running, but refresh the browser afterwards. |
 
+No command depends on shell-specific syntax, so all of them work the same on Mac, Linux and Windows, and the database path is resolved from the repo root rather than the folder the command runs from. Python 3.15 is pinned in `.python-version`. The backend is installed as the `accountable` package, so its commands (`uvicorn accountable.main:app`, `python -m accountable.seed`) work from any folder.
+
 Settings by environment variable: `ACCOUNTABLE_DB` (database path, default `data/accountable.db`), `ACCOUNTABLE_TODAY` (fixed date, for tests), `ACCOUNTABLE_ENV=test` (enables the test reset), `API_PORT` and `WEB_PORT` (defaults 8000 and 5173; the end-to-end tests use other ports and a temporary database so they never touch real data or clash with a running app).
 
 A database is "new" when the file or its tables don't exist. An existing database, even an empty one, is never reseeded.
 
 ### 3.10 Testing
 
-- **pytest** (backend, with an in-memory or temporary SQLite file and a fixed clock): every rule R-1 to R-11, including foreign keys being enforced; move and renumber with no gaps; stage change side effects; funnel with a lost deal; monthly zero-filling; late and overdue boundaries (yesterday, today, tomorrow); contact timeline including deal activities; validation errors; the seed's counts and its late, overdue, unlinked and zero-month cases.
-- **Vitest** (frontend): money, date and probability formatting; the pure move function and totals; table search and sort including stage order; forms' validation and the stage-to-probability fill; the delete dialog's text with counts; chart data shaping.
-- **Playwright** (`e2e/`, installed Chrome, separate database, fixed date, test reset between specs): one spec per section covering add, search, sort, edit, delete and persistence across a reload and a restart; the contact status filter; the pipeline by keyboard (reliable) and by mouse with stepped moves, then a reload; add into a column; late styling; logging an activity and following it into the main contact's timeline; marking a follow-up done from the dashboard and a timeline; changing the dashboard range; the sample-data reset. Every spec fails on any console error or any request that isn't the app's own server.
+- **pytest** (backend, with an in-memory or temporary SQLite file and a fixed clock): every rule R-1 to R-11, including foreign keys being enforced; move and renumber with no gaps; stage change side effects; funnel with a lost deal; monthly zero-filling; late and overdue boundaries (yesterday, today, tomorrow); contact timeline including deal activities; validation errors; the seed's counts and its late, overdue, unlinked and zero-month cases; the checked-in OpenAPI file matches the app.
+- **Vitest** (frontend): money, date and probability formatting; the pure move function and totals; table search and sort including stage order; forms' validation and the stage-to-probability fill; the delete dialog's text with counts; chart data shaping; the contrast of each text and background pair in 3.7.
+- **Playwright** (`e2e/`, installed Chrome, separate database, fixed date, test reset between specs): one spec per section covering add, search, sort, edit, delete and persistence across a reload and a restart; the contact status filter; the pipeline by keyboard (reliable) and by mouse with stepped moves, then a reload; add into a column; late styling; logging an activity and following it into the main contact's timeline; marking a follow-up done from the dashboard and a timeline; changing the dashboard range; the sample-data reset. Every spec fails on any console error or any request that isn't the app's own server, and an axe scan checks every screen.
 - **Manual pass before "done"** (criterion 8, because passing tests is not enough): a person uses every section and action in Chrome, looks at every screen at 1280, 1440 and 1920 px wide, checks the dashboard against the data, tabs through each screen, and checks the console. Screenshots from Playwright help but don't replace this.
 
 ### 3.11 Build order
