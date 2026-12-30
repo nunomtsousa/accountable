@@ -217,7 +217,7 @@ Dates are ISO 8601. `occurred_at` and `changed_at` are stored in UTC, sent with 
 
 ### 3.4 API
 
-JSON under `/api`. Partial updates use PATCH. Bad input returns 422 with FastAPI's standard error list, which the forms map to fields. Unknown ids return 404.
+JSON under `/api`. Partial updates use PATCH: only the fields sent change, and null clears an optional field. Bad input returns 422 with FastAPI's standard error list, which the forms map to fields (`loc` without its leading `"body"`). That includes a link to a record that doesn't exist and the rules the schema alone can't check, for example `{"detail": [{"loc": ["body", "organization_id"], "msg": "Organization not found", "type": "value_error"}]}`. Unknown ids in the path return 404 with `{"detail": "Deal 9 not found"}`. Creating returns 201 and deleting 204. The response models in `backend/accountable/crm/schemas.py` are the contract, and the frontend's types are generated from them.
 
 | Method and path | Purpose |
 |---|---|
@@ -225,10 +225,10 @@ JSON under `/api`. Partial updates use PATCH. Bad input returns 422 with FastAPI
 | `GET/POST /api/organizations`, `GET/PATCH/DELETE /api/organizations/{id}` | List (with contact and deal counts), create, read (with its contacts and deals), update, delete. |
 | `GET /api/organizations/{id}/impact` | Counts shown in the delete dialog: contacts and deals that will be unlinked. |
 | `GET/POST /api/contacts`, `GET/PATCH/DELETE /api/contacts/{id}`, `/impact`, `/timeline` | Same pattern. Read returns the organization and the deals where they are main contact. Impact: activities deleted, deals unlinked. Timeline follows C-5. |
-| `GET/POST /api/deals`, `GET/PATCH/DELETE /api/deals/{id}`, `/impact`, `/timeline` | Same pattern. Each deal carries its organization and main contact (id and name), `is_late`, `days_late`. Impact: activities deleted. |
-| `POST /api/deals/{id}/move` | Body `{stage, index}`. Applies R-3 and R-11 in one transaction and returns every deal whose stage or position changed. |
-| `POST /api/activities`, `PATCH/DELETE /api/activities/{id}` | Create, update (including follow-up done) and delete. Each carries its contact and deal as id and name, and the follow-up state. |
-| `GET /api/dashboard?months=3\|6\|12` | `kpis` (open value and count, late count, expected revenue, revenue won and deals won in the range), `open_by_stage` (value and count for each open stage), `monthly` (month, deals won, revenue won), `funnel` (stage, value, deal count, share, and the win rate) plus `lost`, `follow_ups`, `recent_activity`. Computed with SQL aggregates. |
+| `GET/POST /api/deals`, `GET/PATCH/DELETE /api/deals/{id}`, `/impact`, `/timeline` | Same pattern. Each deal carries its organization and main contact (id and name), `expected_revenue`, `position`, `is_late`, `days_late`. The list is in pipeline order, top of each column first. A won or lost deal always has a close date, so clearing it is a 422. Impact: activities deleted, stage changes included. |
+| `POST /api/deals/{id}/move` | Body `{stage, index}`. `index` is the card's place in the target column with the card itself taken out, and one past the end is clamped to the end. Applies R-3 and R-11 in one transaction and returns every deal whose stage or position changed: an empty list, with no stage event or timeline entry, when the card is dropped where it already is. `fixtures/move-cases.json` has worked examples. |
+| `POST /api/activities`, `PATCH/DELETE /api/activities/{id}` | Create, update (including follow-up done) and delete. Each carries its contact and deal as id and name, the follow-up state, and `follow_up_days` (days from today, negative when passed). An edit that would leave no link, or a follow-up marked done with no date, is a 422; removing the follow-up date also clears done. |
+| `GET /api/dashboard?months=3\|6\|12` | `months` defaults to 6; any other value is a 422. `kpis` (open value and count, late count, expected revenue, revenue won and deals won in the range), `open_by_stage` (value and count for each open stage, all four always present), `monthly` (month as `YYYY-MM`, deals won, revenue won; oldest first, the current month last), `funnel` (`steps` with stage, value, deal count and share of the step before, which is null for New and after a step worth nothing; the win rate, null until a deal has closed; won and lost counts) plus `lost` (count and value), `follow_ups` (`overdue`, `today`, `upcoming`, soonest first) and `recent_activity` (the 10 latest). Computed with SQL aggregates. |
 
 Test-only: `POST /api/test/reset` restores the sample data. It exists only when `ACCOUNTABLE_ENV=test`.
 
@@ -236,7 +236,7 @@ Test-only: `POST /api/test/reset` restores the sample data. It exists only when 
 
 - **Move a card.** Inside one transaction: load the target column without the card, insert the card at the clamped index, renumber positions in the target (and the source when different), and, if the stage changed, run the stage-change rule R-3. Return the affected deals.
 - **Edit a deal's stage in the dialog.** As soon as the stage is picked, the form fills in the new stage's probability and, for Won or Lost, today as the close date, and the person may change either. It sends only the fields that changed, so an untouched probability or date is never mistaken for one the person chose. The API treats a missing probability or close date on a stage change as "use the default", so a call without them still behaves.
-- **Funnel.** For each deal, take its furthest open stage from `deal_stage_events` (Won counts as the last step; Lost is ignored, so a lost deal counts for what it reached before). A deal's value is added to every step up to that stage. Step share is the step's value over the previous step's value.
+- **Funnel.** For each deal, take its furthest open stage from `deal_stage_events` and its current stage (Won counts as the last step for a deal that is won now; Lost is ignored, so a lost deal counts for what it reached before). A deal's value is added to every step up to that stage. Step share is the step's value over the previous step's value.
 - **Monthly won.** Group Won deals by the year and month of `close_date`, fill in empty months, and return them oldest first.
 - **Seed.** Dates are generated from today, with a fixed random seed, so the same day gives the same data and the late and overdue items always exist. The seed command drops and recreates the tables through SQLAlchemy, so it works while the file is open.
 

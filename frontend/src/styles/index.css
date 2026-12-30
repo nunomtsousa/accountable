@@ -1,0 +1,135 @@
+@import "./fonts.css";
+@import "tailwindcss";
+@import "./tokens.css";
+
+@theme inline {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-midnight: var(--midnight);
+  --color-sea-mist: var(--sea-mist);
+  --color-green: var(--green);
+  --color-marigold: var(--marigold);
+  --color-coral: var(--coral);
+  --color-cerulean: var(--cerulean);
+  --color-raspberry: var(--raspberry);
+  --color-page: var(--page);
+  --color-panel: var(--panel);
+  --color-well: var(--well);
+  --color-divider: var(--divider);
+  --color-muted: var(--muted);
+  --color-green-text: var(--green-text);
+  --color-marigold-text: var(--marigold-text);
+  --color-coral-text: var(--coral-text);
+  --color-cerulean-text: var(--cerulean-text);
+  --color-raspberry-text: var(--raspberry-text);
+  --color-cerulean-solid: var(--cerulean-solid);
+  --color-raspberry-solid: var(--raspberry-solid);
+  --color-green-tint: var(--green-tint);
+  --color-marigold-tint: var(--marigold-tint);
+  --color-coral-tint: var(--coral-tint);
+  --color-cerulean-tint: var(--cerulean-tint);
+  --color-raspberry-tint: var(--raspberry-tint);
+  --color-midnight-tint: var(--midnight-tint);
+  --color-late-muted: var(--late-muted);
+
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --radius-panel: 16px;
+  --radius-card: 12px;
+  --radius-control: 10px;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--midnight);
+    font: 400 14px/1.5 var(--font-sans);
+  }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--cerulean-solid);
+    outline-offset: 2px;
+  }
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@theme {
+  --shadow-float: 0 12px 32px rgba(7, 59, 76, 0.22);
+  --shadow-lift: 0 14px 28px rgba(7, 59, 76, 0.28);
+}
+
+/* A chevron for native selects, since appearance is off. Midnight, 16 px. */
+.select-chevron {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234F6B76' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* Dialogs fade in. These are responses to an action, and they are off under reduced motion. */
+@keyframes dialog-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes dialog-rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 8px));
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+}
+.dialog-overlay[data-state="open"] {
+  animation: dialog-fade 140ms ease-out;
+}
+.dialog-content[data-state="open"] {
+  animation: dialog-rise 180ms ease-out;
+}
+
+[data-sonner-toaster] {
+  --normal-bg: var(--midnight);
+  --normal-text: #ffffff;
+  --normal-border: transparent;
+  --success-bg: var(--midnight);
+  --success-text: #ffffff;
+  --success-border: transparent;
+  --error-bg: var(--raspberry-solid);
+  --error-text: #ffffff;
+  --error-border: transparent;
+  font-family: var(--font-sans);
+}
+.accountable-toast {
+  border-radius: 12px !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  box-shadow: var(--shadow-float) !important;
+}
+[data-sonner-toast][data-type="success"] [data-icon] {
+  color: var(--green);
+}

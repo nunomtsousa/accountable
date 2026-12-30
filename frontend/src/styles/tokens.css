@@ -1,0 +1,70 @@
+/* Brand tokens from the brand skill and docs/spec.md section 3.7. contrast.test.ts reads this file. */
+:root {
+  /* Brand */
+  --midnight: #073b4c;
+  --sea-mist: #cdd8db;
+  --green: #06d6a0;
+  --marigold: #ffc145;
+  --coral: #f78c6b;
+  --cerulean: #118ab2;
+  --raspberry: #ef476f;
+
+  /* Surfaces */
+  --page: #f0f4f5;
+  --panel: #ffffff;
+  --well: #e6edef;
+  --divider: #e6ecee;
+
+  /* Text shades for light backgrounds */
+  --muted: #4f6b76;
+  --green-text: #046c55;
+  --marigold-text: #7a5000;
+  --coral-text: #a23e1b;
+  --cerulean-text: #0b6e8f;
+  --raspberry-text: #b81d45;
+
+  /* Solid fills that carry white text */
+  --cerulean-solid: #0b6e8f;
+  --raspberry-solid: #c41f4a;
+
+  /* Tints */
+  --green-tint: #d3f7ec;
+  --marigold-tint: #fff0cf;
+  --coral-tint: #fde3da;
+  --cerulean-tint: #d6eef6;
+  --raspberry-tint: #fcdde5;
+  --midnight-tint: #dce5e8;
+
+  /* A late card's tint, with the darker secondary text it needs */
+  --late-tint: #fcdde5;
+  --late-muted: #44606b;
+
+  /* Stages: fill, chip text, chip background */
+  --stage-new: #06d6a0;
+  --stage-new-text: #046c55;
+  --stage-new-tint: #d3f7ec;
+  --stage-qualified: #ffc145;
+  --stage-qualified-text: #7a5000;
+  --stage-qualified-tint: #fff0cf;
+  --stage-proposal: #f78c6b;
+  --stage-proposal-text: #a23e1b;
+  --stage-proposal-tint: #fde3da;
+  --stage-negotiation: #118ab2;
+  --stage-negotiation-text: #0b6e8f;
+  --stage-negotiation-tint: #d6eef6;
+  --stage-won: #073b4c;
+  --stage-won-text: #073b4c;
+  --stage-won-tint: #dce5e8;
+  --stage-lost: #8ca3ab;
+  --stage-lost-text: #4f6b76;
+  --stage-lost-tint: #e6ecee;
+
+  /* Shape */
+  --radius-panel: 16px;
+  --radius-card: 12px;
+  --radius-control: 10px;
+
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}

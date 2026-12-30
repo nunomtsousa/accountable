@@ -1,0 +1,96 @@
+{
+  "_comment": "Worked examples of moving a card on the pipeline, read by backend/tests/test_move.py (through POST /api/deals/{id}/move) and by the frontend's move tests, so the two can't drift apart. A board is the deal ids in each stage's column, top first; a deal's position is its index in that list. A move puts deal `id` into column `stage` at `index`, counted in that column once the card itself is taken out (the same as @hello-pangea/dnd's destination.index); an index past the end means the end. `after` is the board once the move is done, and `stageChanged` says whether the deal's stage changed, which is when the stage's default probability, a stage event and a timeline entry follow (rule R-3). Dropping a card where it already is changes nothing.",
+  "cases": [
+    {
+      "name": "down within a column",
+      "before": { "new": [1, 2, 3], "qualified": [4, 5], "proposal": [6], "negotiation": [], "won": [7], "lost": [8] },
+      "move": { "id": 1, "stage": "new", "index": 2 },
+      "after": { "new": [2, 3, 1], "qualified": [4, 5], "proposal": [6], "negotiation": [], "won": [7], "lost": [8] },
+      "stageChanged": false
+    },
+    {
+      "name": "down by one within a column",
+      "before": { "new": [1, 2, 3], "qualified": [4, 5], "proposal": [6], "negotiation": [], "won": [7], "lost": [8] },
+      "move": { "id": 1, "stage": "new", "index": 1 },
+      "after": { "new": [2, 1, 3], "qualified": [4, 5], "proposal": [6], "negotiation": [], "won": [7], "lost": [8] },
+      "stageChanged": false
+    },
+    {
+      "name": "up within a column",
+      "before": { "new": [1, 2, 3], "qualified": [4, 5], "proposal": [6], "negotiation": [], "won": [7], "lost": [8] },
+      "move": { "id": 3, "stage": "new", "index": 0 },
+      "after": { "new": [3, 1, 2], "qualified": [4, 5], "proposal": [6], "negotiation": [], "won": [7], "lost": [8] },
+      "stageChanged": false
+    },
+    {
+      "name": "to the start of another column",
+      "before": { "new": [1, 2, 3], "qualified": [4, 5], "proposal": [6], "negotiation": [], "won": [7], "lost": [8] },
+      "move": { "id": 2, "stage": "qualified", "index": 0 },
+      "after": { "new": [1, 3], "qualified": [2, 4, 5], "proposal": [6], "negotiation": [], "won": [7], "lost": [8] },
+      "stageChanged": true
+    },
+    {
+      "name": "to the middle of another column",
+      "before": { "new": [1, 2, 3], "qualified": [4, 5], "proposal": [6], "negotiation": [], "won": [7], "lost": [8] },
+      "move": { "id": 1, "stage": "qualified", "index": 1 },
+      "after": { "new": [2, 3], "qualified": [4, 1, 5], "proposal": [6], "negotiation": [], "won": [7], "lost": [8] },
+      "stageChanged": true
+    },
+    {
+      "name": "to the end of another column",
+      "before": { "new": [1, 2, 3], "qualified": [4, 5], "proposal": [6], "negotiation": [], "won": [7], "lost": [8] },
+      "move": { "id": 3, "stage": "qualified", "index": 2 },
+      "after": { "new": [1, 2], "qualified": [4, 5, 3], "proposal": [6], "negotiation": [], "won": [7], "lost": [8] },
+      "stageChanged": true
+    },
+    {
+      "name": "back to an earlier column",
+      "before": { "new": [1, 2, 3], "qualified": [4, 5], "proposal": [6], "negotiation": [], "won": [7], "lost": [8] },
+      "move": { "id": 5, "stage": "new", "index": 1 },
+      "after": { "new": [1, 5, 2, 3], "qualified": [4], "proposal": [6], "negotiation": [], "won": [7], "lost": [8] },
+      "stageChanged": true
+    },
+    {
+      "name": "into an empty column, leaving another empty",
+      "before": { "new": [1, 2, 3], "qualified": [4, 5], "proposal": [6], "negotiation": [], "won": [7], "lost": [8] },
+      "move": { "id": 6, "stage": "negotiation", "index": 0 },
+      "after": { "new": [1, 2, 3], "qualified": [4, 5], "proposal": [], "negotiation": [6], "won": [7], "lost": [8] },
+      "stageChanged": true
+    },
+    {
+      "name": "to Won",
+      "before": { "new": [1, 2, 3], "qualified": [4, 5], "proposal": [6], "negotiation": [], "won": [7], "lost": [8] },
+      "move": { "id": 6, "stage": "won", "index": 0 },
+      "after": { "new": [1, 2, 3], "qualified": [4, 5], "proposal": [], "negotiation": [], "won": [6, 7], "lost": [8] },
+      "stageChanged": true
+    },
+    {
+      "name": "an index past the end of another column goes to the end",
+      "before": { "new": [1, 2, 3], "qualified": [4, 5], "proposal": [6], "negotiation": [], "won": [7], "lost": [8] },
+      "move": { "id": 4, "stage": "proposal", "index": 99 },
+      "after": { "new": [1, 2, 3], "qualified": [5], "proposal": [6, 4], "negotiation": [], "won": [7], "lost": [8] },
+      "stageChanged": true
+    },
+    {
+      "name": "an index past the end of its own column goes to the end",
+      "before": { "new": [1, 2, 3], "qualified": [4, 5], "proposal": [6], "negotiation": [], "won": [7], "lost": [8] },
+      "move": { "id": 2, "stage": "new", "index": 3 },
+      "after": { "new": [1, 3, 2], "qualified": [4, 5], "proposal": [6], "negotiation": [], "won": [7], "lost": [8] },
+      "stageChanged": false
+    },
+    {
+      "name": "dropped where it already is",
+      "before": { "new": [1, 2, 3], "qualified": [4, 5], "proposal": [6], "negotiation": [], "won": [7], "lost": [8] },
+      "move": { "id": 5, "stage": "qualified", "index": 1 },
+      "after": { "new": [1, 2, 3], "qualified": [4, 5], "proposal": [6], "negotiation": [], "won": [7], "lost": [8] },
+      "stageChanged": false
+    },
+    {
+      "name": "the last card dropped past the end of its own column stays",
+      "before": { "new": [1, 2, 3], "qualified": [4, 5], "proposal": [6], "negotiation": [], "won": [7], "lost": [8] },
+      "move": { "id": 3, "stage": "new", "index": 7 },
+      "after": { "new": [1, 2, 3], "qualified": [4, 5], "proposal": [6], "negotiation": [], "won": [7], "lost": [8] },
+      "stageChanged": false
+    }
+  ]
+}

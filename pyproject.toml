@@ -1,0 +1,36 @@
+[project]
+name = "accountable"
+version = "0.1.0"
+description = "Accountable: a sales CRM that will grow into a business management system."
+requires-python = ">=3.15"
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "sqlalchemy",
+    "pydantic",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "httpx",
+]
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = "backend"
+module-name = "accountable"
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+addopts = "-q"
+filterwarnings = [
+    # Starlette would like httpx2 for its test client; httpx is what the plan and spec name.
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+]
+markers = [
+    "req(*ids): the requirement IDs from docs/spec.md that the test proves",
+]

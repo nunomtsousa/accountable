@@ -1,0 +1,13 @@
+/*
+ * The drag library waits for its drop transition to end before it finishes a drop. The app turns
+ * transitions off under reduced motion, which would leave a dropped card hanging, so these two keep a
+ * transition too short to see.
+ */
+@media (prefers-reduced-motion: reduce) {
+  [data-rfd-draggable-id][data-dropping] {
+    transition: transform 1ms !important;
+  }
+  [data-rfd-placeholder-context-id] {
+    transition: height 1ms !important;
+  }
+}

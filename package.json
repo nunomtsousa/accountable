@@ -1,0 +1,25 @@
+{
+  "name": "accountable",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "concurrently --kill-others-on-fail --names api,web --prefix-colors green,cyan \"uv run python -m accountable.serve\" \"npm run dev -w frontend\"",
+    "seed": "uv run python -m accountable.seed",
+    "api-types": "uv run python -m accountable.openapi && openapi-typescript frontend/src/api/openapi.json -o frontend/src/api/schema.d.ts --default-non-nullable false",
+    "check:requirements": "node scripts/check-requirements.mjs",
+    "test:web": "npm run test -w frontend",
+    "test:api": "uv run pytest",
+    "test:e2e": "playwright test -c e2e",
+    "test": "npm run check:requirements && npm run test:web && npm run test:api && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "concurrently": "^10.1.0",
+    "openapi-typescript": "^7.13.0"
+  }
+}
