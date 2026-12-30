@@ -23,7 +23,7 @@ export function Sidebar({ collapsed = false, onToggle, footer }: SidebarProps) {
   return (
     <aside
       className={cn(
-        "sticky top-4 flex h-[calc(100vh-32px)] flex-col rounded-panel bg-panel pt-5 pb-4",
+        "sticky top-4 flex h-[calc(100vh-32px)] flex-col rounded-panel bg-panel pt-[22px] pb-[18px]",
         collapsed ? "items-center px-2" : "px-3.5",
       )}
     >
@@ -31,14 +31,14 @@ export function Sidebar({ collapsed = false, onToggle, footer }: SidebarProps) {
         <span className="grid size-[34px] place-items-center rounded-control bg-green text-[19px] font-bold" aria-hidden="true">
           A
         </span>
-        {collapsed ? <span className="sr-only">Accountable</span> : <span className="text-[19px] font-semibold tracking-tight">Accountable</span>}
+        {collapsed ? <span className="sr-only">Accountable</span> : <span className="text-[19px] font-semibold tracking-[-0.015em]">Accountable</span>}
       </div>
       {!collapsed && (
         <p className="max-w-[190px] px-2 pt-3.5 font-serif text-base leading-tight text-muted italic">
           Customers, deals and follow-ups in one place.
         </p>
       )}
-      <nav aria-label="Main" className={cn("mt-8 grid w-full gap-1", collapsed && "justify-items-center")}>
+      <nav aria-label="Main" className={cn("mt-[30px] grid w-full gap-1", collapsed && "justify-items-center")}>
         {items.map(({ to, label, icon: Icon, end }) => {
           const link = (
             <NavLink

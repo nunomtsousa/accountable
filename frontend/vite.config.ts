@@ -24,5 +24,7 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
+    // A leftover `.only` would quietly skip the rest of the suite.
+    allowOnly: false,
   },
 });

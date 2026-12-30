@@ -14,7 +14,7 @@
     "test:web": "npm run test -w frontend",
     "test:api": "uv run pytest",
     "test:e2e": "playwright test -c e2e",
-    "test": "npm run check:requirements && npm run test:web && npm run test:api && npm run test:e2e"
+    "test": "node scripts/check-requirements.mjs --tests && npm run test:web && npm run test:api && npm run test:e2e"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

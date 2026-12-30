@@ -1,9 +1,11 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { Shell } from "@/app/Shell";
+import { stubApi } from "@/test/render";
 
 function screenWidth(wide: boolean) {
   window.matchMedia = ((query: string) => ({
@@ -16,18 +18,29 @@ function screenWidth(wide: boolean) {
 
 function renderShell() {
   const router = createMemoryRouter([{ element: <Shell />, children: [{ index: true, element: <h1>Dashboard</h1> }] }]);
-  return render(<RouterProvider router={router} />);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
 }
 
-beforeEach(() => window.localStorage.clear());
+beforeEach(() => {
+  window.localStorage.clear();
+  // The sidebar's footer reads today's date from the meta endpoint.
+  stubApi({ "/api/meta": { today: "2026-12-29" } });
+});
 afterEach(() => window.localStorage.clear());
 
 describe("Shell", () => {
-  it("N-5: shows the full sidebar on a wide screen", () => {
+  it("N-5: shows the full sidebar on a wide screen, with today's date at its foot", async () => {
     screenWidth(true);
     renderShell();
     expect(screen.getByText("Customers, deals and follow-ups in one place.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Deals" })).toHaveTextContent("Deals");
+    expect(await screen.findByText("Tuesday")).toBeInTheDocument();
+    expect(screen.getByText("Dec 29, 2026")).toBeInTheDocument();
   });
 
   it("N-5: collapses to a rail with named icon links below 1600 px", () => {

@@ -5,6 +5,8 @@
 //   node scripts/check-requirements.mjs --structure   the table and the tags agree with the spec
 //   node scripts/check-requirements.mjs --phase N     also: everything due by phase N is proved
 //   node scripts/check-requirements.mjs               the same for the last phase (the full check)
+//   node scripts/check-requirements.mjs --tests       the full check, but unticked manual checks are
+//                                                     listed instead of failing (what npm test runs)
 
 import fs from "node:fs";
 import path from "node:path";
@@ -15,9 +17,10 @@ const LAST_PHASE = 8;
 const ID = "[A-Z]{1,2}-\\d+";
 
 function parseArgs(argv) {
-  const options = { structureOnly: false, phase: LAST_PHASE };
+  const options = { structureOnly: false, phase: LAST_PHASE, manualRequired: true };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--structure") options.structureOnly = true;
+    else if (argv[i] === "--tests") options.manualRequired = false;
     else if (argv[i] === "--phase") options.phase = Number(argv[++i]);
     else throw new Error(`Unknown argument: ${argv[i]}`);
   }
@@ -95,6 +98,7 @@ function ticked(id) {
 function main() {
   const options = parseArgs(process.argv.slice(2));
   const problems = [];
+  const pending = [];
 
   const spec = specIds();
   const specSet = new Set(spec);
@@ -132,7 +136,9 @@ function main() {
         }
       }
       if (row.manual && !ticked(row.id)) {
-        problems.push(`${row.id}: due by phase ${row.phase}, but its manual check isn't ticked in docs/STATUS.md`);
+        (options.manualRequired ? problems : pending).push(
+          `${row.id}: due by phase ${row.phase}, but its manual check isn't ticked in docs/STATUS.md`,
+        );
       }
     }
   }
@@ -142,8 +148,12 @@ function main() {
     for (const problem of problems) console.error(`  - ${problem}`);
     process.exit(1);
   }
-  const scope = options.structureOnly ? "structure" : `phase ${options.phase}`;
+  const scope = options.structureOnly ? "structure" : `phase ${options.phase}${options.manualRequired ? "" : ", tests"}`;
   console.log(`Requirement check passed (${scope}): ${spec.length} requirements, ${rows.length} in the table, ${files.length} test files.`);
+  if (pending.length > 0) {
+    console.log(`Manual checks still to sign off (${pending.length}), which \`npm run check:requirements\` requires:`);
+    for (const item of pending) console.log(`  - ${item}`);
+  }
 }
 
 try {

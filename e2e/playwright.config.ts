@@ -10,6 +10,8 @@ export default defineConfig({
   workers: 1,
   fullyParallel: false,
   retries: 0,
+  // A leftover `.only` would quietly skip the rest of the suite.
+  forbidOnly: true,
   timeout: 30_000,
   expect: { timeout: 5_000 },
   reporter: [["list"]],

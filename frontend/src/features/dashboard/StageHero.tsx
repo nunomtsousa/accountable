@@ -87,7 +87,7 @@ export function StageHero({ kpis, openByStage, months }: StageHeroProps) {
               <i className="mr-[7px] inline-block size-[9px] rounded-full" style={{ background: segment.fill }} aria-hidden="true" />
               {segment.label}
             </span>
-            <b className="mt-[3px] block text-base font-semibold tracking-[-0.02em] whitespace-nowrap text-white">
+            <b className="mt-[3px] block text-base leading-[normal] font-semibold tracking-[-0.02em] whitespace-nowrap text-white">
               <Amount value={segment.value} small />
             </b>
             <span>{plural(segment.count, "deal")}</span>

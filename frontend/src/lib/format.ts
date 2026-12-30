@@ -48,6 +48,11 @@ export function formatDate(iso: string): string {
   return format(parseDate(iso), "MMM d, yyyy");
 }
 
+/** `Tuesday` */
+export function formatWeekday(iso: string): string {
+  return format(parseDate(iso), "EEEE");
+}
+
 /** `Dec 29` */
 export function formatDateShort(iso: string): string {
   return format(parseDate(iso), "MMM d");

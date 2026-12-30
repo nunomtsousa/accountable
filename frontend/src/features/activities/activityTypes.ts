@@ -17,6 +17,24 @@ export function activityLook(activity: Pick<Activity, "type" | "source">): { ico
   }
 }
 
+/**
+ * The heading of an entry that has no title of its own, as the dashboard shows it: `Call with Gabriel Torres`,
+ * `Email about Plant sensor upgrade`, `Note on Cold chain monitoring`. A stage change is already a heading.
+ */
+export function activityHeading(activity: Pick<Activity, "type" | "source" | "description" | "contact" | "deal">): string {
+  if (activity.source === "stage_change") return activity.description;
+  const contact = activity.contact?.name;
+  const deal = activity.deal?.name ?? "";
+  switch (activity.type) {
+    case "call":
+      return contact ? `Call with ${contact}` : `Call about ${deal}`;
+    case "email":
+      return contact ? `Email to ${contact}` : `Email about ${deal}`;
+    default:
+      return `Note on ${deal || contact || ""}`;
+  }
+}
+
 /** A short description for button names: `call: Agreed to review the quote`. */
 export function activityName(activity: Pick<Activity, "type" | "source" | "description">): string {
   const text = activity.description.length > 48 ? `${activity.description.slice(0, 48)}…` : activity.description;

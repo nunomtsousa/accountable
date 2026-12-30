@@ -12,7 +12,7 @@ All nine phases of `docs/plan.md` are built. What is left is the manual pass tha
 - Phase 7: the dashboard, with the range control, the charts, the funnel, follow-ups and recent activity.
 - Phase 8: polish and proof: empty and error states, the accessibility scans, layouts at four widths, and the requirement check.
 
-Last full runs (the three suites, run three times in a row): Vitest 189 passed, pytest 241 passed, Playwright 106 passed each time.
+Last full run of `npm test`: Vitest 193 passed, pytest 241 passed, Playwright 106 passed. The dashboard and pipeline were then compared with mockup D at 1600 px (see the deviations below).
 
 ## How to run
 
@@ -29,7 +29,7 @@ npm run api-types  # rebuild the frontend's API types after an endpoint changes
 
 `npm run dev` runs the development servers (Vite and uvicorn with reload). There is no production build in the MVP.
 
-`npm test` stops at the requirement check until the manual checks below are ticked. It is the full check from phase 8, as the plan requires. To run only the suites, use `npm run test:web`, `npm run test:api` and `npm run test:e2e`.
+`npm test` runs the requirement check for every phase, then Vitest, pytest and Playwright, stopping at the first failure. Unticked manual checks are listed but don't fail it; `npm run check:requirements` is the full check and fails until they are ticked. Both runners reject a leftover `.only`. To run one suite, use `npm run test:web`, `npm run test:api` or `npm run test:e2e`.
 
 The end-to-end tests start their own API and web server on other ports (8210 and 5210 by default), with a temporary database, so they never touch `data/accountable.db` or a running `npm run dev`.
 
@@ -79,6 +79,14 @@ Four requirements need a person to sign them off (`docs/plan.md`, Proof). A tick
 - The "No organization" and "No main contact" label tests are in `features/deals/columns.test.tsx`, not `Timeline.test.tsx` as the plan's Proof table says. They test the deal table's cells, which is where those labels show.
 - The end-to-end server runs Vite with `--bypass-lock` and its own cache directory. Without these, a second Vite server on the same checkout breaks React with an "Invalid hook call" error, and Vite refuses to start beside `npm run dev`.
 - The dialogs start focus on their first field and return focus to the control that opened them (N-4). Radix's default focused the close button.
+- Against mockup D at 1600 px, the layout, type, colours and spacing match its CSS. These differ on purpose:
+  - The mockup's figures and deal names are typed by hand. The app shows its sample data (spec 3.8), so the open pipeline reads $755,000, not $724,500, and the deal names differ. The counts match.
+  - The funnel bands grow to fill the panel, so there is no blank gap above the win rate (the plan allows closing it).
+  - The recent activity rows have no edit or delete buttons, as in the mockup. Changes are made on a record's timeline.
+  - The sidebar keeps its Collapse button (spec 3.7) below the date, which the mockup doesn't show.
+  - Pipeline cards sit 1 px in from the column edge, not flush. The drag library needs a card inside its column's box to move it across columns by keyboard.
+  - The mockup's "Drop here" slot and faded card show a drag in progress, so they are not drawn in the static screens.
+- `npm test` runs the requirement check with `--tests`: every test link is checked, but unticked manual checks (D-8, N-5) don't fail it. The plan's step 8.6 has `npm test` run the full check, which needs a person's sign-off first, so `npm test` couldn't run any tests until then. The full check is `npm run check:requirements`.
 
 ## Setup done before the build
 

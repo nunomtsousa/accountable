@@ -11,7 +11,7 @@ interface ActivityItemProps {
   activity: Activity;
   today: string;
   /** Which record's page this is on, so the label names the other one. */
-  context?: "contact" | "deal" | "dashboard";
+  context: "contact" | "deal";
   onEdit: (activity: Activity) => void;
   onDelete: (activity: Activity) => void;
   onToggleDone: (activity: Activity) => void;
@@ -24,7 +24,7 @@ const followUpTone = {
   done: "text-muted",
 } as const;
 
-export function ActivityItem({ activity, today, context = "dashboard", onEdit, onDelete, onToggleDone }: ActivityItemProps) {
+export function ActivityItem({ activity, today, context, onEdit, onDelete, onToggleDone }: ActivityItemProps) {
   const look = activityLook(activity);
   const Icon = look.icon;
   const isStageChange = activity.source === "stage_change";

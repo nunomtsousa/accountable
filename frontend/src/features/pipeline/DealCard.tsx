@@ -44,7 +44,7 @@ export function DealCard({ deal, dragging = false, className, ref, ...rest }: De
       )}
       {...rest}
     >
-      <Amount value={deal.value} className={cn("text-[17px]", lost && "text-muted")} unitClassName="text-[11px]" />
+      <Amount value={deal.value} className={cn("text-[17px] leading-[normal]", lost && "text-muted")} unitClassName="text-[11px]" />
       <Link
         to={`/deals/${deal.id}`}
         className={cn("mt-1 line-clamp-2 text-[14.5px] leading-[1.3] font-semibold underline-offset-2 hover:underline", lost && "text-muted")}

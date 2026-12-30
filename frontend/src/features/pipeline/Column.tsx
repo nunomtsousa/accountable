@@ -28,7 +28,7 @@ export function Column({ stage, deals, totals, share, slot, onAdd }: ColumnProps
   const titleId = `lane-${stage}`;
   return (
     <section aria-labelledby={titleId} data-stage={stage} className="flex min-h-0 min-w-0 flex-col">
-      <div className="flex-none px-1">
+      <div className="flex-none">
         <div className="flex items-center gap-[9px] text-[15px] font-semibold">
           <i className="block size-[11px] shrink-0 rounded-full" style={{ background: style.fill }} aria-hidden="true" />
           <h2 id={titleId} className="truncate">
@@ -39,7 +39,7 @@ export function Column({ stage, deals, totals, share, slot, onAdd }: ColumnProps
             <span className="sr-only">{totals.count === 1 ? " deal" : " deals"}</span>
           </span>
         </div>
-        <Amount value={totals.value} className="mt-3 block text-lg" unitClassName="text-[11px]" data-part="value" />
+        <Amount value={totals.value} className="mt-3 block text-lg leading-[normal]" unitClassName="text-[11px]" data-part="value" />
         <p className="mt-0.5 truncate text-[12.5px] text-muted" data-part="expected">
           Expected {formatMoney(totals.expected)}
         </p>
@@ -59,7 +59,7 @@ export function Column({ stage, deals, totals, share, slot, onAdd }: ColumnProps
             ref={provided.innerRef}
             {...provided.droppableProps}
             data-part="cards"
-            className="relative min-h-0 flex-1 overflow-y-auto px-1 pt-1 pb-2 [scrollbar-color:#B9C8CD_transparent] [scrollbar-width:thin]"
+            className="relative min-h-0 flex-1 overflow-y-auto px-px pt-0.5 pb-1.5 [scrollbar-color:#B9C8CD_transparent] [scrollbar-width:thin]"
           >
             <Cards deals={deals} />
             {provided.placeholder}

@@ -42,9 +42,12 @@ export function Funnel({ funnel, lost, className }: FunnelProps) {
                   {band.label}
                   <span className="mono mt-0.5 block text-[13px] font-normal text-muted">{plural(band.count, "deal")}</span>
                 </p>
-                <svg viewBox="0 0 100 44" preserveAspectRatio="none" className="block h-full w-full" aria-hidden="true">
-                  <polygon points={bandPoints(band)} fill={band.fill} />
-                </svg>
+                {/* Out of the flow, so the band's own shape doesn't set the panel's height; the row grows to fit the follow-ups beside it. */}
+                <div className="relative self-stretch">
+                  <svg viewBox="0 0 100 44" preserveAspectRatio="none" className="absolute inset-0 block size-full" aria-hidden="true">
+                    <polygon points={bandPoints(band)} fill={band.fill} />
+                  </svg>
+                </div>
                 <p className="m-0 text-right">
                   <span className="mono block text-[13.5px] font-semibold tracking-[-0.02em]">{formatMoney(band.value)}</span>
                   <span className="block text-xs text-muted">{band.shareText}</span>
