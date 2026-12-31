@@ -88,6 +88,10 @@ Four requirements need a person to sign them off (`docs/plan.md`, Proof). A tick
   - The mockup's "Drop here" slot and faded card show a drag in progress, so they are not drawn in the static screens.
 - `npm test` runs the requirement check with `--tests`: every test link is checked, but unticked manual checks (D-8, N-5) don't fail it. The plan's step 8.6 has `npm test` run the full check, which needs a person's sign-off first, so `npm test` couldn't run any tests until then. The full check is `npm run check:requirements`.
 
+## Ideas for later
+
+- Pipeline: sort the deals in each column, for example by due date so overdue deals show first.
+
 ## Setup done before the build
 
 - Brand guidelines moved from `docs/BRAND.md` into the `brand` project skill at `.agents/skills/brand/SKILL.md`. Use it for any UI work.
